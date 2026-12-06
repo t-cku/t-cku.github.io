@@ -22,15 +22,20 @@ export const skillCategories: SkillCategory[] = [
   {
     label: 'Hardware',
     circuit: [
+      // Left to right is the design flow: concepts → write and simulate the design →
+      // build it at transistor level → where it runs → how it talks.
       'Digital Logic',
-      ['FPGA', 'Verilog'],
-      ['Finite State Machines', 'UART'],
-      ['Cadence Virtuoso', 'QuestaSim'],
-      ['Microcontrollers (Arduino and Raspberry Pi)', 'CMOS/VLSI circuit design'],
+      'Finite State Machines',
+      'Verilog',
+      'QuestaSim',
+      'CMOS/VLSI circuit design',
+      'Cadence Virtuoso',
+      ['FPGA', 'Microcontrollers (Arduino and Raspberry Pi)'],
+      'UART',
     ],
   },
   {
     label: 'AI Tools',
-    circuit: [['Claude Code', 'Cursor']],
+    circuit: [['Claude Code', 'Cursor', 'GitHub Copilot']],
   },
 ];
