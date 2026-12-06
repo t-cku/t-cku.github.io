@@ -5,6 +5,7 @@ summary: "Rota splits chores fairly between roommates who barely know each other
 tags: ["Python", "FastAPI", "React", "TypeScript", "SQLite"]
 featured: false
 draft: false
+visual: "rota"
 ---
 
 Freshman year, my roommates and I kept a sheet of paper on the wall to record who did which chore. It told us what had happened. It couldn't tell us whose turn was next, or whether taking out the bins counted the same as vacuuming the floor.

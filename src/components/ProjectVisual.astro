@@ -1,0 +1,542 @@
+---
+// Small, quiet animated illustration shown at the top of a project box.
+// Pure CSS/SVG. Set `visual` in an entry's frontmatter to pick one.
+export interface Props {
+  kind: 'rota' | 'fish' | 'waveform';
+}
+
+import { buildMaze } from '../lib/maze';
+
+const { kind } = Astro.props;
+
+// Rota: a week grid (chores × days), each slot filled in the colour of whoever
+// has it. Three planned weeks crossfade; in week 3 Sam is away from Thursday.
+// Styled after the Rota app itself: mono labels, a black rule, coloured initials.
+const people = [
+  { name: 'Maya', colour: '#2f4fd6' },
+  { name: 'Jo', colour: '#e3a03a' },
+  { name: 'Sam', colour: '#2f8a63' },
+];
+const days = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+// '.' = not scheduled that day; 0/1/2 = Maya/Jo/Sam.
+const rotaWeeks = [
+  {
+    label: 'Feb 2–8',
+    rows: { Dishes: '0120120', Bins: '.1..2..', Vacuum: '.....0.', Bathroom: '......2' },
+    why: { who: 0, text: 'Vacuum: Maya has done it least.' },
+  },
+  {
+    label: 'Feb 9–15',
+    rows: { Dishes: '1201201', Bins: '.2..0..', Vacuum: '.....1.', Bathroom: '......0' },
+    why: { who: 1, text: 'Vacuum: Jo is next in line.' },
+  },
+  {
+    label: 'Feb 16–22',
+    rows: { Dishes: '2101010', Bins: '.2..1..', Vacuum: '.....0.', Bathroom: '......1' },
+    why: { who: 2, text: 'Sam is away Thu–Sun.' },
+  },
+];
+const chores = Object.keys(rotaWeeks[0].rows) as (keyof (typeof rotaWeeks)[0]['rows'])[];
+
+// Classifier: a playhead "listens" to a clip, then the guess appears.
+// A bark is three sharp bursts; a meow is one long swell.
+const barCount = 30;
+const bark = Array.from({ length: barCount }, (_, i) => {
+  const burst = [5, 14, 23].some((c) => Math.abs(i - c) <= 2);
+  return burst ? 0.55 + 0.45 * Math.cos((Math.min(...[5, 14, 23].map((c) => Math.abs(i - c))) / 2) * (Math.PI / 2)) : 0.07;
+});
+const meow = Array.from({ length: barCount }, (_, i) => {
+  const x = (i - 15) / 8;
+  return Math.max(0.07, Math.exp(-x * x) * (0.85 + 0.15 * Math.sin(i * 1.7)));
+});
+const clips = [
+  { animal: 'dog', bars: bark, score: '0.94' },
+  { animal: 'cat', bars: meow, score: '0.91' },
+];
+
+// FPGA fish game: a generated maze on a VGA monitor, driven by a board whose
+// D-pad buttons light up as the fish turns. Seed 5 gives a 38-cell route.
+const maze = buildMaze(14, 7, 10, 5, 2, 4);
+const fishStart = maze.route[1];
+const mazeCss = `
+${maze.css}
+.fpga-fish { animation: fpga-swim ${maze.duration}s linear infinite; transform: translate(${fishStart.x}px, ${fishStart.y}px); }
+${maze.foods.map((f, i) => (f.eatenAt === null ? '' : `.fpga-food-${i} { animation: fpga-food-${i} ${maze.duration}s linear infinite; }`)).join('\n')}
+${(['up', 'down', 'left', 'right'] as const).map((d) => `.fpga-btn-${d} { animation: fpga-btn-${d} ${maze.duration}s linear infinite; opacity: 0; }`).join('\n')}
+`;
+const pins = [0, 1, 2, 3].map((i) => 29 + i * 6.5);
+---
+
+<div class={`visual visual-${kind}`} aria-hidden="true">
+  {
+    kind === 'rota' && (
+      <div class="rota">
+        {rotaWeeks.map((week, w) => (
+          <div class={`rota-week cycle c${w}`}>
+            <p class="rota-label">Rota · {week.label}</p>
+            <p class="rota-key">
+              {people.map((person, i) => (
+                <span class="rota-person">
+                  <span class="rota-dot" style={`background: ${person.colour}`} />
+                  {person.name}
+                  {w === 2 && i === 2 && <span class="rota-away"> (away)</span>}
+                </span>
+              ))}
+            </p>
+            <div class="rota-grid">
+              <span />
+              {days.map((d) => (
+                <span class="rota-day">{d}</span>
+              ))}
+              {chores.map((chore) => (
+                <>
+                  <span class="rota-chore">{chore}</span>
+                  {[...week.rows[chore]].map((slot) =>
+                    slot === '.' ? (
+                      <span class="rota-empty" />
+                    ) : (
+                      <span class="rota-slot" style={`background: ${people[+slot].colour}`}>
+                        {people[+slot].name[0]}
+                      </span>
+                    )
+                  )}
+                </>
+              ))}
+            </div>
+            <p class="rota-why">
+              <span class="rota-why-label">Why</span>
+              <span class="rota-dot" style={`background: ${people[week.why.who].colour}`} />
+              {week.why.text}
+            </p>
+          </div>
+        ))}
+      </div>
+    )
+  }
+
+  {
+    kind === 'fish' && (
+      <svg viewBox="0 0 240 104" class="fpga">
+        <Fragment set:html={`<style>${mazeCss}</style>`} />
+
+        {/* Board: FPGA chip, clock LED, five-button D-pad */}
+        <rect class="board" x="4" y="12" width="70" height="80" rx="3" />
+        <rect class="led" x="11" y="18" width="4" height="2.5" />
+        {pins.map((p) => (
+          <>
+            <line class="pin" x1={p} y1="22" x2={p} y2="26" />
+            <line class="pin" x1={p} y1="54" x2={p} y2="58" />
+            <line class="pin" x1="23" y1={p} x2="27" y2={p} />
+            <line class="pin" x1="55" y1={p} x2="59" y2={p} />
+          </>
+        ))}
+        <rect class="chip" x="26" y="25" width="30" height="30" rx="1.5" />
+        <text class="chip-label" x="41" y="42">FPGA</text>
+        {[
+          ['up', 41, 67], ['left', 32, 76], ['right', 50, 76], ['down', 41, 85],
+        ].map(([d, x, y]) => (
+          <>
+            <circle class="btn" cx={x} cy={y} r="3.2" />
+            <circle class={`btn-lit fpga-btn-${d}`} cx={x} cy={y} r="3.2" />
+          </>
+        ))}
+        <circle class="btn" cx="41" cy="76" r="3.2" />
+
+        {/* VGA cable */}
+        <path class="cable" d="M59 40 H78 V48 H86" />
+        <text class="cable-label" x="66" y="36">VGA</text>
+
+        {/* Monitor with the maze */}
+        <rect class="screen" x="86" y="6" width="150" height="82" rx="3" />
+        <rect class="stand" x="153" y="88" width="16" height="6" />
+        <rect class="stand" x="141" y="94" width="40" height="3" rx="1" />
+        <g transform="translate(91 12)">
+          {maze.walls.map(([x1, y1, x2, y2]) => (
+            <line class="wall" x1={x1} y1={y1} x2={x2} y2={y2} />
+          ))}
+          {maze.foods.map((f, i) => (
+            <rect class={`fpga-food fpga-food-${i}`} x={f.x - 1.5} y={f.y - 1.5} width="3" height="3" />
+          ))}
+          <g class="fpga-fish">
+            <g transform="scale(0.6)">
+              <rect x="-3" y="-3" width="6" height="2" />
+              <rect x="-5" y="-1" width="10" height="2" />
+              <rect x="-3" y="1" width="6" height="2" />
+              <rect x="-7" y="-3" width="2" height="2" />
+              <rect x="-7" y="1" width="2" height="2" />
+              <rect class="eye" x="2" y="-1" width="1" height="1" />
+            </g>
+          </g>
+        </g>
+      </svg>
+    )
+  }
+
+  {
+    kind === 'waveform' && (
+      <svg viewBox="0 0 240 104" class="classifier">
+        {clips.map((clip, n) => (
+          <g class={`clip clip-${n}`}>
+            {clip.bars.map((h, i) => (
+              <rect class="bar" x={12 + i * 4.6} y={50 - h * 30} width="2.4" height={h * 60} rx="1" />
+            ))}
+          </g>
+        ))}
+        <line class="playhead" x1="10" y1="16" x2="10" y2="84" />
+
+        <circle class="result-ring" cx="196" cy="46" r="27" />
+        <text class="listening" x="196" y="49">listening</text>
+
+        {/* Dog: floppy ears, round nose */}
+        <g class="result result-0">
+          <g transform="translate(176 26)">
+            <path class="ear" d="M10 13 C3 12 1 24 6 29 C9 27 10 21 12 17 Z" />
+            <path class="ear" d="M30 13 C37 12 39 24 34 29 C31 27 30 21 28 17 Z" />
+            <ellipse class="face" cx="20" cy="22" rx="11" ry="10.5" />
+            <circle class="ink" cx="16" cy="20" r="1.4" />
+            <circle class="ink" cx="24" cy="20" r="1.4" />
+            <ellipse class="ink" cx="20" cy="25" rx="2.4" ry="1.7" />
+            <path class="line" d="M20 26.5 V28.5 M17 29 Q20 32 23 29" />
+            <path class="tongue" d="M19 30.4 Q20 33.5 21 30.4 Z" />
+          </g>
+        </g>
+
+        {/* Cat: pointed ears, whiskers */}
+        <g class="result result-1">
+          <g transform="translate(176 26)">
+            <path class="face" d="M10 19 L11 7 L18 13 Z" />
+            <path class="face" d="M30 19 L29 7 L22 13 Z" />
+            <path class="inner-ear" d="M12 15 L12.5 10 L15.5 13 Z" />
+            <path class="inner-ear" d="M28 15 L27.5 10 L24.5 13 Z" />
+            <ellipse class="face" cx="20" cy="23" rx="11.5" ry="9.5" />
+            <ellipse class="ink" cx="16" cy="21.5" rx="1.2" ry="1.7" />
+            <ellipse class="ink" cx="24" cy="21.5" rx="1.2" ry="1.7" />
+            <path class="nose" d="M18.7 25 H21.3 L20 26.6 Z" />
+            <path class="line" d="M20 26.6 Q18.6 28.6 17 27.6 M20 26.6 Q21.4 28.6 23 27.6" />
+            <path class="line whisker" d="M5 24 L13 25 M5 27.5 L13 26.8 M35 24 L27 25 M35 27.5 L27 26.8" />
+          </g>
+        </g>
+
+        {clips.map((clip, n) => (
+          <text class={`result-label result-${n}`} x="196" y="90">
+            {clip.animal} · {clip.score}
+          </text>
+        ))}
+      </svg>
+    )
+  }
+</div>
+
+<style>
+  .visual {
+    background: var(--colour-bg-subtle);
+    border-radius: calc(var(--radius) * 0.6);
+    aspect-ratio: 16 / 9;
+    display: grid;
+    place-items: center;
+    padding: 0.75rem 1rem;
+    overflow: hidden;
+  }
+
+  /* Three-step crossfade shared by Rota and the waveform label. */
+  .cycle {
+    grid-area: 1 / 1;
+    animation: cycle 12s infinite;
+  }
+  .c0 { animation-delay: 0s; }
+  .c1 { animation-delay: -8s; }
+  .c2 { animation-delay: -4s; }
+
+  @keyframes cycle {
+    0%, 28% { opacity: 1; }
+    33.3%, 95% { opacity: 0; }
+    100% { opacity: 1; }
+  }
+
+  /* Rota — echoes the app's own look. */
+  .visual-rota {
+    background: #f2f0eb;
+    color: #16171b;
+    /* Let the box grow to fit the key, grid and why-line rather than clip them. */
+    aspect-ratio: auto;
+    min-height: 0;
+    padding: 1.1rem 1rem;
+    container-type: inline-size;
+  }
+  .rota {
+    display: grid;
+    font-size: clamp(12px, 4.3cqi, 21px);
+    font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  }
+  .rota-week {
+    grid-area: 1 / 1;
+  }
+  .rota-label {
+    margin: 0 0 0.5em;
+    padding-bottom: 0.4em;
+    border-bottom: 2px solid #16171b;
+    font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+    font-size: 0.66em;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #55565c;
+  }
+  .rota-key {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25em 0.9em;
+    margin: 0 0 0.55em;
+    font-size: 0.74em;
+    font-weight: 600;
+  }
+  .rota-person {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35em;
+  }
+  .rota-away {
+    color: #8a8b90;
+    font-weight: 400;
+    font-style: italic;
+  }
+  .rota-grid {
+    display: grid;
+    grid-template-columns: 4.3em repeat(7, 1.3em);
+    gap: 0.22em;
+    align-items: center;
+  }
+  .rota-day {
+    font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+    font-size: 0.6em;
+    color: #8a8b90;
+    text-align: center;
+  }
+  .rota-chore {
+    font-size: 0.74em;
+    font-weight: 600;
+  }
+  .rota-slot,
+  .rota-empty {
+    /* Fill the 1.3em grid column; em sizes here would shrink with the slot's smaller font. */
+    width: 100%;
+    aspect-ratio: 1;
+    box-sizing: border-box;
+    border-radius: 4px;
+  }
+  .rota-slot {
+    display: grid;
+    place-items: center;
+    color: #fff;
+    font-size: 0.6em;
+    font-weight: 700;
+  }
+  .rota-empty {
+    border: 1px dashed #d4d1c9;
+  }
+  .rota-why {
+    display: flex;
+    align-items: center;
+    gap: 0.4em;
+    margin: 0.6em 0 0;
+    font-size: 0.74em;
+  }
+  .rota-why-label {
+    font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+    font-size: 0.6em;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #55565c;
+  }
+  .rota-dot {
+    width: 0.55em;
+    height: 0.55em;
+    border-radius: 50%;
+  }
+
+  /* FPGA fish game */
+  .fpga {
+    width: 100%;
+    height: 100%;
+  }
+  .board {
+    fill: var(--colour-card-bg);
+    stroke: var(--colour-text-muted);
+    stroke-width: 0.8;
+  }
+  .chip {
+    fill: var(--colour-text);
+  }
+  .chip-label {
+    fill: var(--colour-card-bg);
+    font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+    font-size: 5.5px;
+    letter-spacing: 0.08em;
+    text-anchor: middle;
+  }
+  .pin {
+    stroke: var(--colour-text-muted);
+    stroke-width: 1.2;
+  }
+  .led {
+    fill: var(--colour-accent);
+    animation: blink 1s steps(1) infinite;
+  }
+  @keyframes blink {
+    50% { opacity: 0.2; }
+  }
+  .btn {
+    fill: var(--colour-bg-subtle);
+    stroke: var(--colour-text-muted);
+    stroke-width: 0.8;
+  }
+  .btn-lit {
+    fill: var(--colour-accent);
+  }
+  .cable {
+    fill: none;
+    stroke: var(--colour-text-muted);
+    stroke-width: 1.2;
+  }
+  .cable-label {
+    fill: var(--colour-text-muted);
+    font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+    font-size: 5px;
+    letter-spacing: 0.08em;
+  }
+  .screen {
+    fill: #211d18;
+  }
+  .stand {
+    fill: var(--colour-text-muted);
+  }
+  .wall {
+    stroke: #e9dcc0;
+    stroke-width: 1;
+    stroke-linecap: square;
+    opacity: 0.75;
+  }
+  .fpga-fish rect {
+    fill: #e0b453;
+  }
+  .fpga-fish .eye {
+    fill: #211d18;
+  }
+  .fpga-food {
+    fill: #86c495;
+  }
+
+  /* Sound classifier: 12s loop, 6s per clip (listen ~3s, then answer). */
+  .classifier {
+    width: 100%;
+    height: 100%;
+  }
+  .bar {
+    fill: var(--colour-accent);
+    opacity: 0.75;
+  }
+  .clip-0,
+  .result-0 {
+    animation: clip-show 12s infinite;
+  }
+  .clip-1,
+  .result-1 {
+    animation: clip-show 12s infinite;
+    animation-delay: -6s;
+  }
+  @keyframes clip-show {
+    0%, 47% { opacity: 1; }
+    50%, 97% { opacity: 0; }
+    100% { opacity: 1; }
+  }
+  .result-0,
+  .result-1 {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation-name: answer;
+  }
+  @keyframes answer {
+    0%, 22% { opacity: 0; transform: translateY(3px); }
+    27%, 47% { opacity: 1; transform: translateY(0); }
+    49.5%, 100% { opacity: 0; transform: translateY(0); }
+  }
+  .playhead {
+    stroke: var(--colour-text);
+    stroke-width: 1;
+    opacity: 0;
+    animation: sweep 6s linear infinite;
+  }
+  @keyframes sweep {
+    0% { transform: translateX(0); opacity: 0; }
+    4% { opacity: 0.7; }
+    45% { transform: translateX(140px); opacity: 0.7; }
+    50%, 100% { transform: translateX(140px); opacity: 0; }
+  }
+  .listening {
+    animation: listening 6s infinite;
+  }
+  @keyframes listening {
+    0%, 42% { opacity: 1; }
+    46%, 96% { opacity: 0; }
+    100% { opacity: 1; }
+  }
+  .result-ring {
+    fill: var(--colour-card-bg);
+    stroke: var(--colour-border);
+    stroke-width: 1;
+  }
+  .listening,
+  .result-label {
+    fill: var(--colour-text-muted);
+    font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+    font-size: 6.5px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    text-anchor: middle;
+  }
+  .result .face {
+    fill: var(--colour-card-bg);
+    stroke: var(--colour-text);
+    stroke-width: 1.2;
+    stroke-linejoin: round;
+  }
+  .result .ear {
+    fill: var(--colour-accent);
+    stroke: var(--colour-text);
+    stroke-width: 1.2;
+    stroke-linejoin: round;
+  }
+  .result .ink {
+    fill: var(--colour-text);
+  }
+  .result .nose {
+    fill: #d98c7a;
+  }
+  .result .inner-ear,
+  .result .tongue {
+    fill: #e7a596;
+  }
+  .result .line {
+    fill: none;
+    stroke: var(--colour-text);
+    stroke-width: 1;
+    stroke-linecap: round;
+  }
+  .result .whisker {
+    stroke-width: 0.6;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .visual *,
+    .visual *::before {
+      animation: none !important;
+    }
+    .clip-1,
+    .result-1,
+    .listening,
+    .playhead,
+    .c1,
+    .c2 {
+      opacity: 0;
+    }
+  }
+</style>

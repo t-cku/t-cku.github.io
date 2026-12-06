@@ -5,6 +5,7 @@ summary: "A maze game built in Verilog on an FPGA. Steer a hungry fish to the ex
 tags: ["Verilog", "FPGA", "Coursework project"]
 featured: false
 draft: false
+visual: "fish"
 ---
 
 I built this with a partner for EE354, entirely in hardware. The Nexys A7's buttons steer the fish, a VGA controller draws the maze, a random number generator spawns food, and a state machine runs the game.

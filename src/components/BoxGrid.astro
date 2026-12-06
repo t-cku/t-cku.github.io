@@ -5,6 +5,7 @@
 import { Image } from 'astro:assets';
 import type { CollectionEntry, CollectionKey } from 'astro:content';
 import { formatEntryDate } from '../lib/date';
+import ProjectVisual from './ProjectVisual.astro';
 
 type PostEntry = CollectionEntry<Exclude<CollectionKey, 'food'>>;
 
@@ -46,7 +47,8 @@ const boxes = entries.map((entry) => {
     <div class="box-grid">
       {boxes.map(({ entry, ctaHref, ctaLabel, isExternal, formattedDate }) => (
         <div class="card box" data-tags={entry.data.tags.join(',')}>
-          {showImages && entry.data.heroImage && (
+          {entry.data.visual && <ProjectVisual kind={entry.data.visual} />}
+          {showImages && !entry.data.visual && entry.data.heroImage && (
             <Image src={entry.data.heroImage} alt={entry.data.heroImageAlt ?? ''} width={480} height={270} />
           )}
           <p class="card-date">{formattedDate}</p>

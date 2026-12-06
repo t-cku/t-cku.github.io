@@ -4,6 +4,19 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import { siteConfig } from '../config/site';
 import restaurantPhoto from '../assets/profile-restaurant.jpg';
 import parisPhoto from '../assets/profile-paris.jpg';
+
+// "Where I am" popover: pins placed roughly by longitude/latitude on a blank card.
+const toPoint = (lon: number, lat: number) => ({ x: 24 + ((lon + 125) / 245) * 232, y: 18 + ((60 - lat) / 45) * 70 });
+const places = [
+  { name: 'Los Angeles', short: 'LA', tz: 'America/Los_Angeles', ...toPoint(-118.2, 34.1) },
+  { name: 'London', short: 'LDN', tz: 'Europe/London', ...toPoint(-0.1, 51.5) },
+  { name: 'Hong Kong', short: 'HK', tz: 'Asia/Hong_Kong', ...toPoint(114.2, 22.3) },
+];
+// A curve that bows upward between two pins, higher for longer hops.
+const arc = (a: { x: number; y: number }, b: { x: number; y: number }) => {
+  const lift = Math.hypot(b.x - a.x, b.y - a.y) * 0.35;
+  return `M${a.x} ${a.y} Q${(a.x + b.x) / 2} ${Math.min(a.y, b.y) - lift} ${b.x} ${b.y}`;
+};
 ---
 
 <BaseLayout title={siteConfig.name}>
@@ -51,46 +64,85 @@ import parisPhoto from '../assets/profile-paris.jpg';
           <span class="hero-tag-content">View</span>
         </span>
       </button>
-      <button type="button" class="hero-tag" aria-pressed="false">
-        <svg aria-hidden="true" viewBox="0 0 24 24" width="14" height="14">
-          <path
-            fill="currentColor"
-            d="M12 2c-4.2 0-7.5 3.3-7.5 7.5 0 5.6 6.6 11.6 6.9 11.9a.8.8 0 0 0 1.2 0c.3-.3 6.9-6.3 6.9-11.9C19.5 5.3 16.2 2 12 2Zm0 10.5a3 3 0 1 1 0-6 3 3 0 0 1 0 6Z"
-          />
-        </svg>
-        <span>
-          <span class="hero-tag-label">Where I am</span>
-          <span class="hero-tag-content">Hong Kong · London · Los Angeles</span>
-        </span>
-      </button>
-      <button type="button" class="hero-tag" aria-pressed="false">
-        <svg
-          aria-hidden="true"
-          viewBox="0 0 24 24"
-          width="15"
-          height="15"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="1.8"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        >
-          <circle cx="14.5" cy="9.5" r="7.5" />
-          <ellipse cx="14.5" cy="9.5" rx="3.2" ry="7.5" />
-          <path d="M7 9.5h15M8.6 5.2q5.9 2.6 11.8 0M8.6 13.8q5.9-2.6 11.8 0" />
-          <path
-            d="M4 13h7a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H7l-3 2.5V20a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2z"
-            fill="var(--colour-bg)"
-          />
-          <path d="M5 15.8h5M5 17.8h5" />
-        </svg>
-        <span>
-          <span class="hero-tag-label">Languages I speak</span>
-          <span class="hero-tag-content">
-            {siteConfig.languages.map((l) => ('label' in l ? l.label : l.name)).join(' · ')}
+      <span class="pop where">
+        <button type="button" class="hero-tag pop-tag where-tag" aria-pressed="false" aria-controls="where-pop">
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="14" height="14">
+            <path
+              fill="currentColor"
+              d="M12 2c-4.2 0-7.5 3.3-7.5 7.5 0 5.6 6.6 11.6 6.9 11.9a.8.8 0 0 0 1.2 0c.3-.3 6.9-6.3 6.9-11.9C19.5 5.3 16.2 2 12 2Zm0 10.5a3 3 0 1 1 0-6 3 3 0 0 1 0 6Z"
+            />
+          </svg>
+          <span>
+            <span class="hero-tag-label">Where I am</span>
+            <span class="hero-tag-content">Hong Kong · London · Los Angeles</span>
+          </span>
+        </button>
+        <span class="where-pop" id="where-pop" role="group" aria-label="Los Angeles, London and Hong Kong">
+          <svg class="where-map" viewBox="0 0 280 98" aria-hidden="true">
+            {places.map((a, i) =>
+              i < places.length - 1 ? <path class="where-arc" d={arc(a, places[i + 1])} pathLength="1" /> : null
+            )}
+            {places.map((p, i) => (
+              <g class="where-pin" style={`--delay: ${i * 0.25}s`}>
+                <circle class="where-halo" cx={p.x} cy={p.y} r="7" />
+                <circle class="where-dot" cx={p.x} cy={p.y} r="3.2" />
+                <text x={p.x} y={p.y + 17}>{p.short}</text>
+              </g>
+            ))}
+          </svg>
+          <span class="where-clocks">
+            {places.map((p) => (
+              <span class="where-clock">
+                <span class="where-city">{p.name}</span>
+                <time data-tz={p.tz}>--:--</time>
+              </span>
+            ))}
           </span>
         </span>
-      </button>
+      </span>
+      <span class="pop lang">
+        <button type="button" class="hero-tag pop-tag lang-tag" aria-pressed="false" aria-controls="lang-pop">
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            width="15"
+            height="15"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <circle cx="14.5" cy="9.5" r="7.5" />
+            <ellipse cx="14.5" cy="9.5" rx="3.2" ry="7.5" />
+            <path d="M7 9.5h15M8.6 5.2q5.9 2.6 11.8 0M8.6 13.8q5.9-2.6 11.8 0" />
+            <path
+              d="M4 13h7a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H7l-3 2.5V20a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2z"
+              fill="var(--colour-bg)"
+            />
+            <path d="M5 15.8h5M5 17.8h5" />
+          </svg>
+          <span>
+            <span class="hero-tag-label">Languages I speak</span>
+          </span>
+        </button>
+        <span class="lang-pop" id="lang-pop" role="group" aria-label="Languages I speak">
+          {siteConfig.languages.map((l) => (
+            <button type="button" class="lang-chip" aria-label={`${l.name}${'note' in l ? `, ${l.note}` : ''}: ${l.greeting} (${l.romanization})`}>
+              <span class="lang-inner" aria-hidden="true">
+                <span class="lang-face lang-front">
+                  <span class="lang-name">{l.name}</span>
+                  {'note' in l && <span class="lang-small">{l.note.split(',')[0]}</span>}
+                </span>
+                <span class="lang-face lang-back">
+                  <span class="lang-greeting" lang={l.name === 'Cantonese' ? 'zh-HK' : l.name === 'Mandarin' ? 'zh-CN' : undefined}>{l.greeting}</span>
+                  <span class="lang-small">{l.romanization}</span>
+                </span>
+              </span>
+            </button>
+          ))}
+        </span>
+      </span>
     </div>
     <div class="hero-intro">
       <h1><span class="hero-greeting">Hello, I'm</span> {siteConfig.name}</h1>
@@ -107,6 +159,49 @@ import parisPhoto from '../assets/profile-paris.jpg';
 </BaseLayout>
 
 <script>
+  // "Where I am": live local time for each city while the popover is open.
+  const whereTag = document.querySelector<HTMLButtonElement>('.where-tag');
+  const clocks = document.querySelectorAll<HTMLTimeElement>('.where-clock time');
+  let clockTimer: number | undefined;
+  const tick = () =>
+    clocks.forEach((el) => {
+      el.textContent = new Intl.DateTimeFormat('en-GB', {
+        hour: '2-digit',
+        minute: '2-digit',
+        timeZone: el.dataset.tz,
+      }).format(new Date());
+    });
+  const syncClocks = () => {
+    window.clearInterval(clockTimer);
+    if (whereTag?.getAttribute('aria-pressed') === 'true') {
+      tick();
+      clockTimer = window.setInterval(tick, 15000);
+    }
+  };
+  whereTag?.addEventListener('click', () => setTimeout(syncClocks)); // after the toggle handler below runs
+  // Popovers ("Where I am", "Languages I speak"): one open at a time; click outside or Escape closes.
+  const popTags = document.querySelectorAll<HTMLButtonElement>('.pop-tag');
+  const closePops = (except?: Element) => {
+    popTags.forEach((tag) => {
+      if (tag !== except && tag.getAttribute('aria-pressed') === 'true') tag.setAttribute('aria-pressed', 'false');
+    });
+    setTimeout(syncClocks);
+  };
+  popTags.forEach((tag) => tag.addEventListener('click', () => closePops(tag)));
+  document.addEventListener('click', (e) => {
+    if (!(e.target as Element).closest('.pop')) closePops();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closePops();
+  });
+
+  // Language chips flip on hover; on touch screens (no hover) a tap flips them instead.
+  if (window.matchMedia('(hover: none)').matches) {
+    document.querySelectorAll<HTMLButtonElement>('.lang-chip').forEach((chip) => {
+      chip.addEventListener('click', () => chip.classList.toggle('is-flipped'));
+    });
+  }
+
   document.querySelectorAll<HTMLButtonElement>('.hero-tag:not(.hero-switch)').forEach((tag) => {
     tag.addEventListener('click', () => {
       tag.setAttribute('aria-pressed', String(tag.getAttribute('aria-pressed') !== 'true'));
@@ -365,6 +460,251 @@ import parisPhoto from '../assets/profile-paris.jpg';
     .hero-tag-label,
     .hero-tag-content {
       animation: none;
+    }
+  }
+
+  /* "Where I am" popover */
+  .pop {
+    position: relative;
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .where-pop,
+  .lang-pop {
+    display: none;
+    position: absolute;
+    top: calc(100% + 0.5rem);
+    left: 50%;
+    z-index: 10;
+    width: 18rem;
+    max-width: calc(100vw - 2rem);
+    padding: 0.75rem 0.75rem 0.85rem;
+    transform: translateX(-50%);
+    background-color: var(--colour-card-bg);
+    background-image: radial-gradient(color-mix(in srgb, var(--colour-border) 80%, transparent) 1px, transparent 1.2px);
+    background-size: 10px 10px;
+    border: 1px solid var(--colour-border);
+    border-radius: 0.6rem;
+    box-shadow: 0 10px 30px -14px color-mix(in srgb, var(--colour-text) 35%, transparent);
+    animation: where-in 0.3s ease;
+  }
+
+  .where-tag[aria-pressed='true'] + .where-pop {
+    display: block;
+  }
+
+  /* The languages tag keeps its label while open; the chips below list the languages. */
+  .lang-tag[aria-pressed='true'] .hero-tag-label {
+    display: inline;
+  }
+
+  .lang-tag[aria-pressed='true'] + .lang-pop {
+    display: grid;
+  }
+
+  .lang-pop {
+    width: auto;
+    grid-template-columns: repeat(2, 6.6rem);
+    gap: 0.5rem;
+    padding: 0.75rem;
+  }
+
+  .lang-chip {
+    height: 3.4rem;
+    padding: 0;
+    background: none;
+    border: none;
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+    perspective: 600px;
+  }
+
+  .lang-chip:focus {
+    outline: none;
+  }
+
+  .lang-inner {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: 100%;
+    transform-style: preserve-3d;
+    transition: transform 0.45s ease;
+  }
+
+  @media (hover: hover) {
+    .lang-chip:hover .lang-inner {
+      transform: rotateY(180deg);
+    }
+  }
+
+  .lang-chip:focus-visible .lang-inner,
+  .lang-chip.is-flipped .lang-inner {
+    transform: rotateY(180deg);
+  }
+
+  .lang-face {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.1rem;
+    border: 1px solid var(--colour-border);
+    border-radius: 2px;
+    background: var(--colour-card-bg);
+    backface-visibility: hidden;
+  }
+
+  .lang-back {
+    transform: rotateY(180deg);
+    background: var(--colour-bg-subtle);
+    border-color: color-mix(in srgb, var(--colour-accent) 45%, var(--colour-border));
+  }
+
+  .lang-chip:focus-visible .lang-face {
+    border-color: var(--colour-accent);
+  }
+
+  .lang-name {
+    font-size: 0.85rem;
+    color: var(--colour-text);
+  }
+
+  .lang-greeting {
+    font-family: var(--font-heading);
+    font-size: 1.1rem;
+    line-height: 1.1;
+    color: var(--colour-accent);
+  }
+
+  .lang-small {
+    font-size: 0.66rem;
+    color: var(--colour-text-muted);
+    letter-spacing: 0.02em;
+  }
+
+  @keyframes where-in {
+    from {
+      opacity: 0;
+      transform: translate(-50%, -0.3rem);
+    }
+  }
+
+  .where-map {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+
+  .where-arc {
+    fill: none;
+    stroke: var(--colour-accent);
+    stroke-width: 1.2;
+    stroke-linecap: round;
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    opacity: 0.75;
+    animation: where-draw 1.2s ease-out 0.25s forwards;
+  }
+
+  .where-arc + .where-arc {
+    animation-delay: 0.7s;
+  }
+
+  @keyframes where-draw {
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+
+  .where-dot {
+    fill: var(--colour-accent);
+  }
+
+  .where-halo {
+    fill: var(--colour-accent);
+    opacity: 0.18;
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: where-glow 2.4s ease-in-out var(--delay) infinite;
+  }
+
+  @keyframes where-glow {
+    50% {
+      opacity: 0.05;
+      transform: scale(1.5);
+    }
+  }
+
+  .where-pin text {
+    fill: var(--colour-text-muted);
+    font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+    font-size: 8px;
+    letter-spacing: 0.1em;
+    text-anchor: middle;
+  }
+
+  .where-clocks {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.5rem;
+    margin-top: 0.4rem;
+    padding-top: 0.6rem;
+    border-top: 1px solid var(--colour-border);
+    text-align: center;
+  }
+
+  .where-clock {
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+  }
+
+  .where-city {
+    font-size: 0.72rem;
+    color: var(--colour-text-muted);
+  }
+
+  .where-clock time {
+    font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+    font-size: 0.9rem;
+    color: var(--colour-text);
+    font-variant-numeric: tabular-nums;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    /* No flip: the back simply fades in over the front. */
+    .lang-inner,
+    .lang-chip:hover .lang-inner,
+    .lang-chip:focus-visible .lang-inner,
+    .lang-chip.is-flipped .lang-inner {
+      transform: none;
+      transition: none;
+    }
+    .lang-back {
+      transform: none;
+      opacity: 0;
+      transition: opacity 0.3s ease;
+    }
+    .lang-chip:hover .lang-back,
+    .lang-chip:focus-visible .lang-back,
+    .lang-chip.is-flipped .lang-back {
+      opacity: 1;
+    }
+    .lang-pop,
+    .where-pop,
+    .where-halo {
+      animation: none;
+    }
+    .where-arc {
+      animation: none;
+      stroke-dashoffset: 0;
     }
   }
 

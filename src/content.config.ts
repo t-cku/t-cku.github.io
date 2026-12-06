@@ -28,6 +28,8 @@ const postSchema = ({ image }: SchemaContext) =>
     // Small square logo shown beside the title, e.g. for a company.
     logo: image().optional(),
     logoAlt: z.string().optional(),
+    // Small animated illustration at the top of the box (see ProjectVisual.astro).
+    visual: z.enum(['rota', 'fish', 'waveform']).optional(),
     link: z
       .object({
         label: z.string(),

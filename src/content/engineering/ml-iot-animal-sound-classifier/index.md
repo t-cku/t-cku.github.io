@@ -5,6 +5,7 @@ summary: "A system that listens for animal sounds and classifies them in real ti
 tags: ["Python", "scikit-learn", "Librosa", "MQTT", "Flask", "Coursework project"]
 featured: false
 draft: false
+visual: "waveform"
 ---
 
 The system runs across three nodes connected over MQTT:
