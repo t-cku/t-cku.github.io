@@ -2,7 +2,7 @@
 title: "ML IoT Animal Sound Classifier"
 date: 2025-11-01
 summary: "A system that listens for animal sounds and classifies them in real time across connected devices."
-tags: ["Python", "scikit-learn", "Librosa", "MQTT", "Flask", "Coursework project"]
+tags: ["Python", "scikit-learn", "Librosa", "MQTT", "Flask"]
 featured: false
 draft: false
 visual: "waveform"
