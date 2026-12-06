@@ -8,9 +8,9 @@ import parisPhoto from '../assets/profile-paris.jpg';
 // "Where I am" card: pins placed roughly by longitude/latitude on a blank card.
 const toPoint = (lon: number, lat: number) => ({ x: 24 + ((lon + 125) / 245) * 232, y: 18 + ((60 - lat) / 45) * 70 });
 const places = [
-  { name: 'Los Angeles', short: 'LA', tz: 'America/Los_Angeles', ...toPoint(-118.2, 34.1) },
-  { name: 'London', short: 'LDN', tz: 'Europe/London', ...toPoint(-0.1, 51.5) },
-  { name: 'Hong Kong', short: 'HK', tz: 'Asia/Hong_Kong', ...toPoint(114.2, 22.3) },
+  { name: 'Los Angeles', label: 'Los Angeles, USA', anchor: 'start', tz: 'America/Los_Angeles', ...toPoint(-118.2, 34.1) },
+  { name: 'London', label: 'London, UK', anchor: 'middle', tz: 'Europe/London', ...toPoint(-0.1, 51.5) },
+  { name: 'Hong Kong', label: 'Hong Kong', anchor: 'end', tz: 'Asia/Hong_Kong', ...toPoint(114.2, 22.3) },
 ];
 // A curve that bows upward between two pins, higher for longer hops.
 const arc = (a: { x: number; y: number }, b: { x: number; y: number }) => {
@@ -89,7 +89,9 @@ const arc = (a: { x: number; y: number }, b: { x: number; y: number }) => {
                 <g class="where-pin" style={`--delay: ${i * 0.25}s`}>
                   <circle class="where-halo" cx={p.x} cy={p.y} r="7" />
                   <circle class="where-dot" cx={p.x} cy={p.y} r="3.2" />
-                  <text x={p.x} y={p.y + 17}>{p.short}</text>
+                  <text x={p.anchor === 'start' ? p.x - 6 : p.anchor === 'end' ? p.x + 6 : p.x} y={p.y + 17} text-anchor={p.anchor}>
+                    {p.label}
+                  </text>
                 </g>
               ))}
               {/* Plane flies the whole route, turning with the curve, then pauses and loops. */}
@@ -536,8 +538,7 @@ const arc = (a: { x: number; y: number }, b: { x: number; y: number }) => {
     fill: var(--colour-text-muted);
     font-family: ui-monospace, 'SF Mono', Menlo, monospace;
     font-size: 8px;
-    letter-spacing: 0.1em;
-    text-anchor: middle;
+    letter-spacing: 0.04em;
   }
 
   .where-clocks {
