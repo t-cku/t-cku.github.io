@@ -22,15 +22,13 @@ export const skillCategories: SkillCategory[] = [
   {
     label: 'Hardware',
     circuit: [
-      // Left to right is the design flow: concepts → write and simulate the design
-      // (language + simulator) → transistor-level design (method + tool) → where it
-      // runs → how it talks.
-      'Digital Logic',
-      'Finite State Machines',
+      // Left to right is the design flow: fundamentals (logic, state machines, serial
+      // comms) → write and simulate the design (language + simulator) →
+      // transistor-level design (method + tool) → where it runs.
+      ['Digital Logic', 'Finite State Machines', 'UART'],
       ['Verilog', 'QuestaSim'],
       ['CMOS/VLSI circuit design', 'Cadence Virtuoso'],
       ['FPGA', 'Microcontrollers (Arduino and Raspberry Pi)'],
-      'UART',
     ],
   },
   {
