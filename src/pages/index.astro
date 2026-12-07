@@ -724,4 +724,11 @@ const arc = (a: { x: number; y: number }, b: { x: number; y: number }) => {
       margin-top: 5rem;
     }
   }
+
+  /* On wide screens there's spare margin, so nudge the photo out past the column edge. */
+  @media (min-width: 1000px) {
+    .hero-photo {
+      margin-right: -2.5rem;
+    }
+  }
 </style>

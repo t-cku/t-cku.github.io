@@ -1,5 +1,5 @@
 // Skills on the Engineering page, drawn as a small circuit per category:
-// VCC → stages in series → GND. A stage is one skill, or an array of skills
+// VDD → stages in series → GND. A stage is one skill, or an array of skills
 // wired in parallel (related skills that sit side by side).
 export type Stage = string | string[];
 
@@ -22,14 +22,13 @@ export const skillCategories: SkillCategory[] = [
   {
     label: 'Hardware',
     circuit: [
-      // Left to right is the design flow: concepts → write and simulate the design →
-      // build it at transistor level → where it runs → how it talks.
+      // Left to right is the design flow: concepts → write and simulate the design
+      // (language + simulator) → transistor-level design (method + tool) → where it
+      // runs → how it talks.
       'Digital Logic',
       'Finite State Machines',
-      'Verilog',
-      'QuestaSim',
-      'CMOS/VLSI circuit design',
-      'Cadence Virtuoso',
+      ['Verilog', 'QuestaSim'],
+      ['CMOS/VLSI circuit design', 'Cadence Virtuoso'],
       ['FPGA', 'Microcontrollers (Arduino and Raspberry Pi)'],
       'UART',
     ],

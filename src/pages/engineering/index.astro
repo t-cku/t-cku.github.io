@@ -28,7 +28,7 @@ const entries = await getPublished('engineering');
             <div class="stages">
               <div class="stage terminal" aria-hidden="true">
                 <svg viewBox="0 0 34 28" width="46" height="38">
-                  <text x="15" y="6">VCC</text>
+                  <text x="15" y="6">VDD</text>
                   <circle cx="15" cy="14" r="3" />
                   <path d="M18 14 H34" />
                 </svg>
@@ -60,7 +60,7 @@ const entries = await getPublished('engineering');
 </BaseLayout>
 
 <script>
-  // Wire each category's stages together: VCC → stages in series → GND.
+  // Wire each category's stages together: VDD → stages in series → GND.
   // A parallel stage gets bus bars on both sides. When the row wraps, the trace
   // drops below the row, runs back left and comes in at the next stage.
   // Hovering a chip lights it and every trace it touches.
