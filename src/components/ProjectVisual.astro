@@ -65,6 +65,24 @@ ${maze.foods.map((f, i) => (f.eatenAt === null ? '' : `.fpga-food-${i} { animati
 ${(['up', 'down', 'left', 'right'] as const).map((d) => `.fpga-btn-${d} { animation: fpga-btn-${d} ${maze.duration}s linear infinite; opacity: 0; }`).join('\n')}
 `;
 const pins = [0, 1, 2, 3].map((i) => 29 + i * 6.5);
+
+// Planner: the year fills in month by month while goals make progress.
+// 6s loop: months fill 5–58%, hold ~2s, then the progress layer fades and resets.
+const months = ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'];
+const monthOn = (i: number) => 5 + i * 4.4;
+const planGoals = [
+  { label: 'Keep GPA strong', end: 1, by: 58 },
+  { label: 'French score 50', end: 1, by: 44 },
+  { label: 'Stay active', end: 0.8, by: 58 },
+];
+const plannerCss = `
+${months.map((_, i) => `.plan-month-${i} { animation: plan-month-${i} 6s linear infinite; }
+@keyframes plan-month-${i} { 0%, ${monthOn(i)}% { opacity: 0; } ${monthOn(i) + 2}%, 88% { opacity: 1; } 94%, 100% { opacity: 0; } }`).join('\n')}
+${planGoals.map((g, i) => `.plan-fill-${i} { animation: plan-fill-${i} 6s ease-in-out infinite; }
+@keyframes plan-fill-${i} { 0%, 5% { transform: scaleX(0); opacity: 1; } ${g.by}%, 88% { transform: scaleX(${g.end}); opacity: 1; } 94% { transform: scaleX(${g.end}); opacity: 0; } 95%, 100% { transform: scaleX(0); opacity: 1; } }`).join('\n')}
+${planGoals.map((g, i) => (g.end < 1 ? '' : `.plan-check-${i} { animation: plan-check-${i} 6s ease-out infinite; }
+@keyframes plan-check-${i} { 0%, ${g.by}% { opacity: 0; } ${g.by + 4}%, 88% { opacity: 1; } 94%, 100% { opacity: 0; } }`)).join('\n')}
+`;
 ---
 
 <div class={`visual visual-${kind}`} aria-hidden="true">
@@ -229,40 +247,33 @@ const pins = [0, 1, 2, 3].map((i) => 29 + i * 6.5);
   {
     kind === 'planner' && (
       <svg viewBox="0 0 172 104" class="planner">
-        {/* Hour rules, 9am–2pm; 18 units per hour */}
-        {['9', '10', '11', '12', '1', '2'].map((h, i) => (
+        <Fragment set:html={`<style>${plannerCss}</style>`} />
+
+        {/* Vision: the year and its word */}
+        <text class="plan-year" x="8" y="31">2027</text>
+        <text class="plan-kicker" x="82" y="18">WORD FOR THE YEAR</text>
+        <text class="plan-word" x="82" y="31">Steady</text>
+
+        {/* The year, filling in month by month */}
+        {months.map((m, i) => (
           <>
-            <line class="plan-rule" x1="22" y1={8 + i * 18} x2="168" y2={8 + i * 18} />
-            <text class="plan-hour" x="17" y={10.5 + i * 18}>{h}</text>
+            <rect class="plan-month" x={8 + i * 13.2} y="42" width="11" height="6" rx="1.5" />
+            <rect class={`plan-month-fill plan-month-${i}`} x={8 + i * 13.2} y="42" width="11" height="6" rx="1.5" />
+            <text class="plan-month-label" x={13.5 + i * 13.2} y="56">{m}</text>
           </>
         ))}
 
-        <g class="plan-flex">
-          {/* Deep work runs over: the extension grows down from its bottom edge */}
-          <rect class="plan-block" x="24" y="9" width="116" height="16" rx="3" />
-          <rect class="plan-block plan-ext" x="24" y="21" width="116" height="14" rx="3" />
-          <text class="plan-label" x="30" y="20.2">Deep work</text>
-          <text class="plan-extra" x="135" y="32">+30 min</text>
-
-          {/* Problem set can't fit before the lecture, so it goes around it */}
-          <g class="plan-b">
-            <rect class="plan-block" x="24" y="27" width="116" height="16" rx="3" />
-            <text class="plan-label" x="30" y="38.2">Problem set</text>
-          </g>
-
-          <g class="plan-c">
-            <rect class="plan-block" x="24" y="63" width="116" height="16" rx="3" />
-            <text class="plan-label" x="30" y="74.2">Gym</text>
-          </g>
-        </g>
-
-        {/* Fixed: drawn last so moving blocks pass behind it; it never moves */}
-        <rect class="plan-fixed" x="24" y="45" width="116" height="16" rx="3" />
-        <text class="plan-label plan-fixed-label" x="30" y="56.2">Lecture</text>
-        <g class="plan-lock" transform="translate(129 49)">
-          <path d="M1.2 3.6 V2.4 a1.8 1.8 0 0 1 3.6 0 V3.6" />
-          <rect x="0" y="3.4" width="6" height="4.6" rx="1" />
-        </g>
+        {/* Goals making progress across the year */}
+        {planGoals.map((g, i) => (
+          <>
+            <text class="plan-goal" x="8" y={71 + i * 13}>{g.label}</text>
+            <rect class="plan-track" x="86" y={67.5 + i * 13} width="70" height="3" rx="1.5" />
+            <rect class={`plan-fill plan-fill-${i}`} x="86" y={67.5 + i * 13} width="70" height="3" rx="1.5" />
+            {g.end === 1 && (
+              <path class={`plan-check plan-check-${i}`} d={`M159.5 ${69 + i * 13} l2 2 l3.5 -4`} />
+            )}
+          </>
+        ))}
       </svg>
     )
   }
@@ -567,11 +578,8 @@ const pins = [0, 1, 2, 3].map((i) => 29 + i * 6.5);
   }
 
 
-  /* 2027 Planner: 6s loop. Deep work runs 30 min over; flexible blocks move
-     down (Problem set goes around the locked Lecture), hold ~2s, then the
-     flexible layer fades out and back in at its starting layout. */
+  /* 2027 Planner: a year view in the site's own palette (keyframes are generated above). */
   .visual-planner {
-    background: #fbeef0;
     /* Fill the card's width (height follows) so labels stay legible on phones. */
     aspect-ratio: auto;
     padding: 0.75rem 0.6rem 0.5rem;
@@ -581,92 +589,59 @@ const pins = [0, 1, 2, 3].map((i) => 29 + i * 6.5);
     max-width: 16.5rem;
     height: auto;
   }
-  .plan-rule {
-    stroke: #eed3d8;
+  .plan-year {
+    fill: var(--colour-text);
+    font-family: var(--font-heading);
+    font-size: 27px;
+  }
+  .plan-kicker,
+  .plan-month-label {
+    fill: var(--colour-text-muted);
+    font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+    font-size: 5.5px;
+    letter-spacing: 0.12em;
+  }
+  .plan-month-label {
+    letter-spacing: 0;
+    text-anchor: middle;
+  }
+  .plan-word {
+    fill: var(--colour-accent);
+    font-family: var(--font-heading);
+    font-size: 13px;
+    font-style: italic;
+  }
+  .plan-month {
+    fill: var(--colour-card-bg);
+    stroke: var(--colour-border);
     stroke-width: 0.6;
   }
-  .plan-hour {
-    fill: #8a5a78;
-    font-family: ui-monospace, 'SF Mono', Menlo, monospace;
-    font-size: 7px;
-    text-anchor: end;
-  }
-  .plan-block {
-    fill: #f4cdd3;
-    stroke: #e2a9b3;
-    stroke-width: 0.6;
-  }
-  .plan-label {
-    fill: #4a1f3d;
-    font-family: var(--font-body);
-    font-size: 9px;
-    font-weight: 600;
-  }
-  .plan-extra {
-    fill: #4a1f3d;
-    font-family: ui-monospace, 'SF Mono', Menlo, monospace;
-    font-size: 7.5px;
-    font-weight: 600;
-    text-anchor: end;
+  .plan-month-fill {
+    fill: var(--colour-accent);
     opacity: 0;
-    animation: plan-extra 6s ease-in-out infinite;
   }
-  .plan-fixed {
-    fill: #4a1f3d;
-    stroke: #fbeef0;
-    stroke-width: 1.2;
+  .plan-goal {
+    fill: var(--colour-text);
+    font-family: var(--font-body);
+    font-size: 8px;
+    font-weight: 500;
   }
-  .plan-fixed-label {
-    fill: #fbeef0;
+  .plan-track {
+    fill: var(--colour-border);
   }
-  .plan-lock path {
-    fill: none;
-    stroke: #fbeef0;
-    stroke-width: 1;
-  }
-  .plan-lock rect {
-    fill: #fbeef0;
-  }
-  .plan-ext {
+  .plan-fill {
+    fill: var(--colour-accent);
     transform-box: fill-box;
-    transform-origin: top;
-    transform: scaleY(0);
-    animation: plan-ext 6s ease-in-out infinite;
+    transform-origin: left;
+    transform: scaleX(0);
   }
-  .plan-b {
-    animation: plan-b 6s ease-in-out infinite;
-  }
-  .plan-c {
-    animation: plan-c 6s ease-in-out infinite;
-  }
-  .plan-flex {
-    animation: plan-flex 6s ease-in-out infinite;
-  }
-  @keyframes plan-ext {
-    0%, 8% { transform: scaleY(0); }
-    20%, 84% { transform: scaleY(1); }
-    85%, 100% { transform: scaleY(0); }
-  }
-  @keyframes plan-extra {
-    0%, 12% { opacity: 0; }
-    20%, 100% { opacity: 1; }
-  }
-  @keyframes plan-b {
-    0%, 8% { transform: translate(0, 0); }
-    20%, 24% { transform: translate(28px, 9px); }
-    38% { transform: translate(28px, 36px); }
-    45%, 84% { transform: translate(0, 36px); }
-    85%, 100% { transform: translate(0, 0); }
-  }
-  @keyframes plan-c {
-    0%, 20% { transform: translateY(0); }
-    32%, 84% { transform: translateY(18px); }
-    85%, 100% { transform: translateY(0); }
-  }
-  @keyframes plan-flex {
-    0%, 78% { opacity: 1; }
-    83%, 86% { opacity: 0; }
-    94%, 100% { opacity: 1; }
+  .plan-check {
+    fill: none;
+    stroke: var(--colour-accent);
+    stroke-width: 1.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    opacity: 0;
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -682,10 +657,17 @@ const pins = [0, 1, 2, 3].map((i) => 29 + i * 6.5);
     .c2 {
       opacity: 0;
     }
-    /* Planner: still final frame. */
-    .plan-ext { transform: scaleY(1); }
-    .plan-extra { opacity: 1; }
-    .plan-b { transform: translate(0, 36px); }
-    .plan-c { transform: translateY(18px); }
+    /* Planner: still final frame (year filled, goals done). */
+    .plan-month-fill,
+    .plan-check {
+      opacity: 1;
+    }
+    .plan-fill-0,
+    .plan-fill-1 {
+      transform: scaleX(1);
+    }
+    .plan-fill-2 {
+      transform: scaleX(0.8);
+    }
   }
 </style>

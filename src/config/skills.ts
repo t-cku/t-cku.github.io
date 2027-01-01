@@ -33,6 +33,6 @@ export const skillCategories: SkillCategory[] = [
   },
   {
     label: 'AI Tools',
-    circuit: [['Claude Code', 'Cursor', 'GitHub Copilot']],
+    circuit: [['Claude Code', 'Cursor', 'GitHub Copilot'], 'Google Antigravity'],
   },
 ];
