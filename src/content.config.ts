@@ -29,7 +29,7 @@ const postSchema = ({ image }: SchemaContext) =>
     logo: image().optional(),
     logoAlt: z.string().optional(),
     // Small animated illustration at the top of the box (see ProjectVisual.astro).
-    visual: z.enum(['rota', 'fish', 'waveform']).optional(),
+    visual: z.enum(['rota', 'fish', 'waveform', 'planner']).optional(),
     link: z
       .object({
         label: z.string(),

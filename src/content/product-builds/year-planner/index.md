@@ -1,10 +1,11 @@
 ---
 title: "2027 Year Planner"
-date: 2026-12-01
+date: 2026-12-25
 summary: "A planner that expects things to run over. When a task takes longer than planned, I add the extra time and it rearranges the rest of my day."
 tags: ["JavaScript", "Firebase", "Google Antigravity"]
 featured: false
 draft: false
+visual: "planner"
 ---
 
 My work often takes longer than I expect, and most planners treat the schedule as fixed. I spent the last week of 2026 building one that doesn't. When a task runs over, I add 30, 60 or 120 minutes, and the planner rearranges the rest of the day.
