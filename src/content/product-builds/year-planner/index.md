@@ -8,7 +8,7 @@ draft: false
 visual: "planner"
 ---
 
-My work often takes longer than I expect, and most planners treat the schedule as fixed. I spent the last week of 2026 building one that doesn't. When a task runs over, I add 30, 60 or 120 minutes, and the planner rearranges the rest of the day.
+I could have just bought a planner for 2027. But my work often takes longer than I expect, and most planners treat the schedule as fixed. Building my own with AI sounded more fun, so I spent the last week of 2026 making one that doesn't. When a task runs over, I add 30, 60 or 120 minutes, and it rearranges the rest of my day.
 
 It protects what matters. Fixed commitments stay put while flexible blocks move. If the day no longer fits, I can move work to tomorrow and still protect seven hours of sleep, or shorten the blocks that are left.
 
